@@ -53,7 +53,7 @@ export function mount(root) {
       </div>
     </div>
     ${groups.map(g => `<section class='hub-group'><div class='hub-group-title'>${g.title}</div><div class='hub-grid'>${g.items.filter(Boolean).join('')}</div></section>`).join('')}
-    <div class='hint' style='text-align:center;margin-top:18px'>不联网 · 数据只在这台手机上</div>
+    <div class='hint' style='text-align:center;margin-top:18px'>默认离线 · 数据只在这台设备上 · 可选加密云同步</div>
   `;
   const ledgerTile = [...root.querySelectorAll('.hub-item')].find(a => a.textContent.includes('交办台账'));
   if (ledgerTile) ledgerTile.addEventListener('click', e => { e.preventDefault(); tasksView.openLedger(); location.hash = '#/tasks'; });

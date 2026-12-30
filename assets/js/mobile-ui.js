@@ -73,17 +73,42 @@ function waitNoModal(maxMs = 120000) {
   });
 }
 
+/* 等 App 首屏渲染完成（app.js 的 boot 末尾会 route() + 保密提醒）：
+   路由重绘会关掉所有弹窗；如果首次引导弹窗开得太早，会被这一下关掉，之后就再也不问了。 */
+function waitBoot(maxMs = 10000) {
+  return new Promise(resolve => {
+    const t0 = Date.now();
+    const tick = () => {
+      const view = document.querySelector('#view');
+      const title = document.querySelector('#pageTitle');
+      const ready = !!(view && view.childElementCount > 0 && title && title.textContent);
+      if (ready || Date.now() - t0 > maxMs) return resolve();
+      setTimeout(tick, 100);
+    };
+    tick();
+  });
+}
+
+/* 首次启动询问是否开启云同步：只问一次（记在本机 localStorage；清除本机数据后会重新问） */
+const CLOUD_PROMPT_KEY = 'wb.cloudPrompt.v1';
+function cloudPromptAsked() { try { return localStorage.getItem(CLOUD_PROMPT_KEY) === '1'; } catch (e) { return false; } }
+function markCloudPromptAsked() { try { localStorage.setItem(CLOUD_PROMPT_KEY, '1'); } catch (e) { /* 忽略 */ } }
+
 async function firstRunFlow() {
   try {
     const st = store.settings();
     const needPin = !applock.hasPin() && !st.pinAsked;
     const needTpl = !st.mobileOnboarded;
-    if (!needPin && !needTpl) return;
+    const needCloud = !cloudPromptAsked();
+    if (!needPin && !needTpl && !needCloud) return;
     await waitNoModal();          // 等保密提醒关掉
     const st2 = store.settings();
     const needPin2 = !applock.hasPin() && !st2.pinAsked;
     const needTpl2 = !st2.mobileOnboarded;
-    if (!needPin2 && !needTpl2) return;
+    const needCloud2 = !cloudPromptAsked();
+    if (!needPin2 && !needTpl2 && !needCloud2) return;
+    await waitBoot();            // 等首屏（路由 + 保密提醒）稳定，否则弹窗会被关掉
+    await waitNoModal();
     if (needPin2) {
       const yes = await confirmBox('要不要设置 PIN 锁？', '给手机设一个 4~12 位数字的 PIN：离开一会儿会自动锁住界面。现在不设也可以，之后在「设置 → PIN 锁」里随时能开。', '现在设置', false);
       store.setSetting('pinAsked', true);      // 问过一次就不再问（与模板引导分开记，升级用户也会问这一次）
@@ -96,7 +121,20 @@ async function firstRunFlow() {
         }
       }
     }
+    if (needCloud2) {
+      const yes = await confirmBox(
+        '要不要开启云端同步？',
+        '开启后，你在这台设备上的数据会用「同步密码」加密，再备份到你自己的 GitHub 私有仓库（只有你们能看），手机和平板可以共用一份数据。同步密码需要你自己设置（至少 6 位，忘了无法找回）。点「取消」就是暂不开启，之后在 更多 → 系统设置 → 云同步 里随时可以开启。',
+        '开启云端同步', false
+      );
+      markCloudPromptAsked();
+      if (yes) window.__wbCloudWanted = true;
+    }
     if (!store.settings().mobileOnboarded) location.hash = '#/templates';
+    else if (window.__wbCloudWanted) {
+      if (location.hash === '#/system') window.dispatchEvent(new Event('hashchange'));
+      else location.hash = '#/system';
+    }
   } catch (e) { /* 忽略 */ }
 }
 

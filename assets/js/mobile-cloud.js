@@ -3,6 +3,27 @@
 import * as cloud from './lib/cloud-sync.js';
 import { toast } from './lib/ui.js';
 
+/* 配置链接 / 配置码：#/home?cloud=<配置码>（或任何带 ?cloud= 的 hash）—— 打开一次即把仓库 / 分支 / 文件 / 令牌存到本机，
+   随即把地址栏还原为 #/home，避免令牌留在地址栏 / 截图中。不会保存同步密码。
+   页面已打开时粘贴链接（只有 hashchange）也要生效，所以挂 hashchange。 */
+function consumeCloudLink() {
+  try {
+    const m = String(location.hash || '').match(/[?&]cloud=([^&#\s]+)/);
+    if (!m) return;
+    try {
+      cloud.applyConfigCode(decodeURIComponent(m[1]));
+      window.__wbCloudPrefilled = true;
+      try { history.replaceState(null, '', location.pathname + location.search + '#/home'); } catch (e) { location.hash = '#/home'; }
+      setTimeout(() => toast('云同步信息已填入，只需再填同步密码', 'ok', 2800), 900);
+    } catch (e) {
+      try { history.replaceState(null, '', location.pathname + location.search + '#/home'); } catch (err) { /* 忽略 */ }
+      setTimeout(() => toast('配置链接无效：' + ((e && e.message) || e), 'warn', 3600), 900);
+    }
+  } catch (e) { /* 忽略 */ }
+}
+consumeCloudLink();
+window.addEventListener('hashchange', consumeCloudLink);
+
 let timer = null;
 let lastRunAt = 0;
 

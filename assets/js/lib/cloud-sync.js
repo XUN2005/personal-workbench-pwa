@@ -53,6 +53,45 @@ export function isConfigured(cfg) {
   return !!(cfg.repo && cfg.branch && cfg.path && cfg.token && cfg.pass && String(cfg.pass).length >= 6);
 }
 
+/* ---------- 配置码 / 配置链接：把仓库、分支、路径、访问令牌（不含同步密码）给另一台设备预填 ----------
+   注意：配置码里含访问令牌，等于半把钥匙，只发给自己的设备；不要把配置链接发到群里 / 公开网页。
+   链接用 # 后面的片段传（#/home?cloud=...），浏览器不会把 # 后的内容发给网站服务器。 */
+export function buildConfigCode(cfg) {
+  cfg = cfg || loadConfig();
+  const part = { v: 1, repo: String(cfg.repo || ''), branch: String(cfg.branch || 'main'), path: String(cfg.path || 'workbench-backup.json'), token: String(cfg.token || '') };
+  if (!part.repo || !part.token) throw new Error('还没有保存仓库和访问令牌，无法生成配置码');
+  return syncCore.b64(new TextEncoder().encode(JSON.stringify(part)));
+}
+
+export function parseConfigCode(input) {
+  let raw = String(input || '').trim();
+  const m = raw.match(/[?&]cloud=([^&#\s]+)/);
+  if (m) raw = decodeURIComponent(m[1]);
+  if (!raw) throw new Error('配置码是空的');
+  let obj = null;
+  try { obj = JSON.parse(new TextDecoder().decode(syncCore.unb64(raw))); } catch (e) { obj = null; }
+  if (!obj || obj.v !== 1) throw new Error('配置码无效（不是本 App 生成的）');
+  const repo = String(obj.repo || '').trim();
+  const branch = String(obj.branch || 'main').trim() || 'main';
+  const path = String(obj.path || 'workbench-backup.json').trim() || 'workbench-backup.json';
+  const token = String(obj.token || '').trim();
+  if (repo.split('/').length !== 2 || !repo.split('/')[0] || !repo.split('/')[1]) throw new Error('配置码里的仓库格式不对');
+  if (token.length < 20) throw new Error('配置码里没有有效的访问令牌');
+  return { repo, branch, path, token };
+}
+
+export function applyConfigCode(input) {
+  const p = parseConfigCode(input);
+  saveConfig({ repo: p.repo, branch: p.branch, path: p.path, token: p.token });
+  return p;
+}
+
+export function buildConfigLink(cfg) {
+  const code = buildConfigCode(cfg);
+  const base = location.origin + location.pathname;
+  return base + '#/home?cloud=' + encodeURIComponent(code);
+}
+
 /* ---------- 轻量签名：判断本机数据 / 资料库清单是否变化（不读文件内容） ---------- */
 function fnv1a(str) {
   let h = 0x811c9dc5;

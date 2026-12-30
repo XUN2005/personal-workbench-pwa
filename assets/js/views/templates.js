@@ -91,7 +91,7 @@ export function mount(root) {
     if (onboarding) {
       window.dispatchEvent(new Event('wb:onboarded'));
       toast('已保存，开始使用', 'ok');
-      location.hash = '#/home';
+      location.hash = window.__wbCloudWanted ? '#/system' : '#/home';
     } else {
       toast('已保存', 'ok');
       location.hash = '#/system';
@@ -104,6 +104,6 @@ export function mount(root) {
     window.dispatchEvent(new Event('wb:templates-changed'));
     window.dispatchEvent(new Event('wb:onboarded'));
     toast('今天先不放生活模板，以后可在设置里加', 'ok', 2800);
-    location.hash = '#/home';
+    location.hash = window.__wbCloudWanted ? '#/system' : '#/home';
   });
 }

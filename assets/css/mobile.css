@@ -43,7 +43,7 @@ body.drawer-open .drawer-mask { display: block; }
   height: calc(var(--m-tab-h) + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom);
   background: var(--surface); border-top: 1px solid var(--border);
 }
-.mobile-tabbar a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; flex: 1; height: var(--m-tab-h); color: var(--text-3); text-decoration: none; font-size: 11px; }
+.mobile-tabbar a { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; flex: 1; height: var(--m-tab-h); color: var(--text-3); text-decoration: none; font-size: 11px; }
 .mobile-tabbar a svg { width: 21px; height: 21px; }
 .mobile-tabbar a.active { color: var(--accent); font-weight: 600; }
 .mobile-quick-add {
@@ -215,3 +215,7 @@ body.onboarding-pending .view { padding-bottom: calc(var(--m-tab-h) + env(safe-a
 .m-life-main { display: flex; flex-direction: column; min-width: 0; }
 .m-life-name { font-size: 14.5px; font-weight: 500; }
 .m-life-sub { font-size: 11.5px; color: var(--text-3); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 更新红点：底部「更多」Tab / 更多宫格里的「系统设置」/ 设置页「更新」标题 */
+.m-tab-dot { position: absolute; top: 6px; right: 50%; margin-right: -18px; width: 8px; height: 8px; border-radius: 50%; background: #d9534f; box-shadow: 0 0 0 2px var(--surface); }
+.m-red-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #d9534f; margin-left: 6px; vertical-align: middle; }
+.m-red-dot[hidden] { display: none !important; }
