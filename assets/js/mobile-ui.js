@@ -92,6 +92,8 @@ function waitBoot(maxMs = 10000) {
 /* 首次启动询问是否开启云同步：只问一次（记在本机 localStorage；清除本机数据后会重新问） */
 const CLOUD_PROMPT_KEY = 'wb.cloudPrompt.v1';
 function cloudPromptAsked() { try { return localStorage.getItem(CLOUD_PROMPT_KEY) === '1'; } catch (e) { return false; } }
+/* 已经配置好云同步（有令牌和同步密码）的老用户：不用再问“要不要开启” */
+function cloudAlreadySetUp() { try { const c = JSON.parse(localStorage.getItem('wb.cloud.v1') || '{}'); return !!(c && c.token && c.pass && String(c.pass).length >= 6); } catch (e) { return false; } }
 function markCloudPromptAsked() { try { localStorage.setItem(CLOUD_PROMPT_KEY, '1'); } catch (e) { /* 忽略 */ } }
 
 async function firstRunFlow() {
@@ -99,13 +101,13 @@ async function firstRunFlow() {
     const st = store.settings();
     const needPin = !applock.hasPin() && !st.pinAsked;
     const needTpl = !st.mobileOnboarded;
-    const needCloud = !cloudPromptAsked();
+    const needCloud = !cloudPromptAsked() && !cloudAlreadySetUp();
     if (!needPin && !needTpl && !needCloud) return;
     await waitNoModal();          // 等保密提醒关掉
     const st2 = store.settings();
     const needPin2 = !applock.hasPin() && !st2.pinAsked;
     const needTpl2 = !st2.mobileOnboarded;
-    const needCloud2 = !cloudPromptAsked();
+    const needCloud2 = !cloudPromptAsked() && !cloudAlreadySetUp();
     if (!needPin2 && !needTpl2 && !needCloud2) return;
     await waitBoot();            // 等首屏（路由 + 保密提醒）稳定，否则弹窗会被关掉
     await waitNoModal();
